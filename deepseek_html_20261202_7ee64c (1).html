@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>SmartSpend AI</title>
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--text:#1a1a2e;--muted:#6b7280;--primary:#4f46e5;--primary-light:#eef2ff;--success:#10b981;--danger:#ef4444;--warning:#f59e0b;--border:#e5e7eb;--shadow:0 2px 8px rgba(0,0,0,.06);--radius:16px}
+[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--primary:#818cf8;--primary-light:#312e81;--border:#334155;--shadow:0 2px 8px rgba(0,0,0,.3)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Cairo','Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+body{padding-bottom:90px}
+.app{max-width:640px;margin:0 auto;padding:0 16px}
+.app-header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 0;margin-bottom:8px;background:var(--bg);padding-top:max(14px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.brand-logo{font-size:22px}.brand-text b{color:var(--primary)}
+.header-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{background:var(--card);border:1px solid var(--border);border-radius:12px;width:38px;height:38px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.mini-select{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;max-width:100px}
+.view{display:none;animation:fadeIn .25s ease}.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.balance-card{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);color:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(79,70,229,.25);margin-bottom:16px}
+[data-theme="dark"] .balance-card{background:linear-gradient(135deg,#4338ca 0%,#6d28d9 100%)}
+.balance-top{display:flex;justify-content:space-between;font-size:13px;opacity:.9}
+.balance-cur{font-weight:600}
+.balance-value{font-size:32px;font-weight:800;margin:6px 0 4px;letter-spacing:-.5px}
+.balance-value.neg{color:#fecaca}
+.balance-foot{font-size:13px;opacity:.85;display:flex;justify-content:space-between}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow)}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-size:15px;font-weight:700}
+.stat-value.pos{color:var(--success)}.stat-value.neg{color:var(--danger)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:12px}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-head .card-title{margin-bottom:0}
+.link-btn{background:none;border:none;color:var(--primary);font-size:13px;font-weight:600;cursor:pointer;padding:4px}
+.muted{color:var(--muted);font-size:13px}
+.empty{text-align:center;padding:24px 8px;color:var(--muted);font-size:14px}
+.budget-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:10px}
+.budget-row b{font-weight:700}
+.progress{height:10px;background:var(--border);border-radius:6px;overflow:hidden}
+.progress-bar{height:100%;border-radius:6px;transition:width .4s ease}
+.budget-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.budget-alert{margin-top:8px;font-size:13px;font-weight:600;text-align:center}
+.ai-card{background:linear-gradient(135deg,#f0f4ff 0%,#faf5ff 100%)}
+[data-theme="dark"] .ai-card{background:linear-gradient(135deg,#1e293b 0%,#312e81 100%)}
+.ai-input{width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;resize:vertical;background:var(--card);color:var(--text);min-height:60px;margin-bottom:10px}
+.ai-input:focus{outline:2px solid var(--primary)}
+.ai-preview{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ai-chip{display:inline-block;padding:5px 10px;border-radius:10px;font-size:12px;font-weight:600}
+.ai-chip.expense{background:#fee2e2;color:#b91c1c}
+.ai-chip.income{background:#d1fae5;color:#047857}
+[data-theme="dark"] .ai-chip.expense{background:#7f1d1d;color:#fecaca}
+[data-theme="dark"] .ai-chip.income{background:#064e3b;color:#a7f3d0}
+.btn{border:none;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .1s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--primary);color:#fff;width:100%}
+.btn.ghost{background:var(--bg);color:var(--text);border:1px solid var(--border);width:100%;margin-bottom:8px}
+.btn.danger{background:var(--danger);color:#fff;width:100%;margin-top:8px}
+.tx-list{display:flex;flex-direction:column;gap:8px}
+.tx{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border-radius:12px}
+.tx-icon{width:38px;height:38px;border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.tx-main{flex:1;min-width:0}
+.tx-desc{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.tx-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.tx-amount{font-size:13px;font-weight:700}
+.tx-amount.pos{color:var(--success)}.tx-amount.neg{color:var(--danger)}
+.tx-actions{display:flex;gap:4px}
+.mini-btn{background:none;border:none;cursor:pointer;font-size:14px;padding:2px 4px;border-radius:6px;opacity:.7}
+.mini-btn:hover{opacity:1;background:var(--card)}
+.search-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;font-family:inherit;margin-bottom:10px}
+.search-input:focus{outline:2px solid var(--primary)}
+.chips{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.chip{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;font-family:inherit}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.accordion{display:flex;flex-direction:column;gap:8px}
+.acc-item{background:var(--bg);border-radius:12px;overflow:hidden}
+.acc-head{display:flex;align-items:center;gap:8px;padding:12px;cursor:pointer;list-style:none}
+.acc-head::-webkit-details-marker{display:none}
+.acc-icon{font-size:18px}
+.acc-name{flex:1;font-weight:600;font-size:14px}
+.acc-total{font-size:13px;font-weight:700}
+.acc-pct{font-size:11px;color:var(--muted);background:var(--card);padding:2px 6px;border-radius:6px}
+.acc-body{padding:0 12px 12px}
+.acc-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--border)}
+.acc-row span:nth-child(2){flex:1;text-align:center}
+.acc-row span:last-child{font-weight:600}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:flex;flex-direction:column;gap:4px}
+.bar-label{display:flex;justify-content:space-between;font-size:13px}
+.bar-track{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .4s ease}
+.bar-pct{font-size:11px;color:var(--muted);text-align:end}
+.ive{display:flex;flex-direction:column;gap:14px}
+.ive-row{display:flex;align-items:center;gap:10px;font-size:13px}
+.ive-label{width:80px;color:var(--muted)}
+.ive-track{flex:1;height:14px;background:var(--bg);border-radius:8px;overflow:hidden}
+.ive-fill{height:100%;border-radius:8px;transition:width .4s}
+.ive-fill.pos{background:var(--success)}.ive-fill.neg{background:var(--danger)}
+.ive-val{font-weight:700;min-width:90px;text-align:end}
+.insights{display:flex;flex-direction:column;gap:10px}
+.insight{display:flex;gap:10px;padding:10px;background:var(--bg);border-radius:10px;font-size:13px;align-items:flex-start}
+.insight-ico{font-size:18px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field span{font-size:13px;color:var(--muted);font-weight:600}
+.field-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;font-family:inherit;margin-bottom:8px}
+.field-input:focus{outline:2px solid var(--primary)}
+select.field-input{cursor:pointer}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:8px 4px max(8px,env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:6px;color:var(--muted);font-family:inherit;border-radius:10px;transition:color .15s}
+.nav-btn.active{color:var(--primary)}
+.nav-btn.active .nav-ico{transform:scale(1.15)}
+.nav-ico{font-size:20px;transition:transform .15s}
+.nav-lbl{font-size:11px;font-weight:600}
+.fab{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));right:20px;width:58px;height:58px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:30px;font-weight:300;cursor:pointer;box-shadow:0 8px 20px rgba(79,70,229,.4);display:flex;align-items:center;justify-content:center;z-index:45;transition:transform .1s}
+[dir="rtl"] .fab{right:auto;left:20px}
+.fab:active{transform:scale(.92)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:100;animation:fadeIn .2s ease}
+.modal.hidden{display:none}
+.modal-box{background:var(--card);border-radius:22px 22px 0 0;width:100%;max-width:500px;padding:20px;max-height:92vh;overflow-y:auto;animation:slideUp .25s ease;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-head h3{font-size:17px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1}
+.confirm-text{font-size:15px;text-align:center;padding:20px 0}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(min-width:768px){.stats-grid{grid-template-columns:repeat(5,1fr)}.modal-box{border-radius:22px;margin:auto;max-height:85vh}.modal{align-items:center;padding:20px}.fab{right:calc(50% - 300px)}[dir="rtl"] .fab{right:auto;left:calc(50% - 300px)}}
+</style>
+</head>
+<body>
+
+<div class="app">
+<header class="app-header">
+<div class="brand"><span class="brand-logo">💳</span><span class="brand-text">SmartSpend <b>AI</b></span></div>
+<div class="header-actions">
+<select id="currencySelect" class="mini-select" aria-label="Currency"></select>
+<button id="themeBtn" class="icon-btn" type="button" aria-label="Theme">🌙</button>
+</div>
+</header>
+
+<main class="main">
+<section id="view-dashboard" class="view active">
+<div class="balance-card">
+<div class="balance-top"><span data-i18n="currentBalance">الرصيد الحالي</span><span class="balance-cur" id="balanceCur">USD</span></div>
+<div class="balance-value" id="balanceValue">0.00</div>
+<div class="balance-foot"><span data-i18n="openingBalance">الرصيد الافتتاحي</span><strong id="openingValue">0.00</strong></div>
+</div>
+<div class="stats-grid">
+<div class="stat"><span class="stat-label" data-i18n="income">الدخل</span><span class="stat-value pos" id="statIncome">0.00</span></div>
+<div class="stat"><span class="stat-label" data-i18n="expenses">المصروفات</span><span class="stat-value neg" id="statExpense">0.00</span></div>
+<div class="stat"><span class="stat-label" data-i18n="today">اليوم</span><span class="stat-value" id="statToday">0.00</span></div>
+<div class="stat"><span class="stat-label" data-i18n="week">الأسبوع</span><span class="stat-value" id="statWeek">0.00</span></div>
+<div class="stat"><span class="stat-label" data-i18n="month">الشهر</span><span class="stat-value" id="statMonth">0.00</span></div>
+</div>
+<div class="card">
+<div class="card-head"><h3 class="card-title" data-i18n="monthlyBudget">الميزانية الشهرية</h3><button id="editBudgetBtn" class="link-btn" type="button" data-i18n="setBudget">تحديد الميزانية</button></div>
+<div id="budgetBody"></div>
+</div>
+<div class="card ai-card">
+<h3 class="card-title" data-i18n="aiInputTitle">الإدخال الذكي</h3>
+<textarea id="aiInput" class="ai-input" rows="2" data-i18n-ph="aiPlaceholder"></textarea>
+<div id="aiPreview" class="ai-preview"></div>
+<button id="aiAddBtn" class="btn primary" type="button" data-i18n="add">إضافة</button>
+</div>
+<div class="card">
+<h3 class="card-title" data-i18n="recent">أحدث العمليات</h3>
+<div id="recentList" class="tx-list"></div>
+</div>
+</section>
+
+<section id="view-records" class="view">
+<input id="searchInput" class="search-input" type="search" data-i18n-ph="search">
+<div class="chips" id="filterChips">
+<button class="chip active" type="button" data-filter="all" data-i18n="filterAll">الكل</button>
+<button class="chip" type="button" data-filter="expense" data-i18n="filterExpense">مصروفات</button>
+<button class="chip" type="button" data-filter="income" data-i18n="filterIncome">إيرادات</button>
+</div>
+<div id="recordsList" class="tx-list"></div>
+<div class="card" style="margin-top:16px">
+<h3 class="card-title" data-i18n="categoriesBreakdown">الفئات</h3>
+<div id="accordion" class="accordion"></div>
+</div>
+</section>
+
+<section id="view-analytics" class="view">
+<div class="card">
+<h3 class="card-title" data-i18n="expenseDistribution">توزيع المصروفات حسب الفئة</h3>
+<div id="catBars" class="bars"></div>
+</div>
+<div class="card">
+<h3 class="card-title" data-i18n="incomeVsExpense">الدخل مقابل المصروفات</h3>
+<div id="iveChart" class="ive"></div>
+</div>
+<div class="card">
+<h3 class="card-title" data-i18n="smartInsights">الرؤى المالية الذكية</h3>
+<div id="insights" class="insights"></div>
+</div>
+</section>
+
+<section id="view-settings" class="view">
+<div class="card">
+<h3 class="card-title" data-i18n="language">اللغة</h3>
+<select id="langSelect" class="field-input"><option value="ar">العربية</option><option value="en">English</option></select>
+<h3 class="card-title" data-i18n="currency">العملة</h3>
+<select id="currencySelect2" class="field-input"></select>
+<h3 class="card-title" data-i18n="theme">المظهر</h3>
+<button id="themeToggleBtn" class="btn ghost" type="button">🌙</button>
+</div>
+<div class="card">
+<h3 class="card-title" data-i18n="budgetAmount">قيمة الميزانية الشهرية</h3>
+<input id="budgetInput" class="field-input" type="number" min="0" step="0.01" placeholder="0.00">
+<button id="saveBudgetBtn" class="btn primary" type="button" data-i18n="save">حفظ</button>
+<h3 class="card-title" style="margin-top:20px" data-i18n="openingBalanceAmount">الرصيد الافتتاحي</h3>
+<input id="openingInput" class="field-input" type="number" step="0.01" placeholder="0.00">
+<button id="saveOpeningBtn" class="btn primary" type="button" data-i18n="save">حفظ</button>
+</div>
+<div class="card">
+<h3 class="card-title" data-i18n="dataManagement">إدارة البيانات</h3>
+<button id="exportBtn" class="btn ghost" type="button" data-i18n="exportCSV">تصدير CSV</button>
+<button id="resetBtn" class="btn danger" type="button" data-i18n="resetData">إعادة تعيين البيانات</button>
+</div>
+</section>
+</main>
+
+<nav class="bottom-nav">
+<button class="nav-btn active" type="button" data-view="dashboard"><span class="nav-ico">🏠</span><span class="nav-lbl" data-i18n="dashboard">الرئيسية</span></button>
+<button class="nav-btn" type="button" data-view="records"><span class="nav-ico">🧾</span><span class="nav-lbl" data-i18n="records">السجلات</span></button>
+<button class="nav-btn" type="button" data-view="analytics"><span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="analytics">التحليلات</span></button>
+<button class="nav-btn" type="button" data-view="settings"><span class="nav-ico">⚙️</span><span class="nav-lbl" data-i18n="settings">الإعدادات</span></button>
+</nav>
+
+<button id="fab" class="fab" type="button" aria-label="Add">+</button>
+
+<div id="modal" class="modal hidden">
+<div class="modal-box">
+<div class="modal-head"><h3 id="modalTitle" data-i18n="addTransaction">إضافة عملية</h3><button id="modalClose" class="icon-btn" type="button">✕</button></div>
+<form id="txForm" autocomplete="off">
+<label class="field"><span data-i18n="type">النوع</span><select id="fType" class="field-input"><option value="expense" data-i18n="filterExpense">مصروفات</option><option value="income" data-i18n="filterIncome">إيرادات</option></select></label>
+<label class="field"><span data-i18n="amount">المبلغ</span><input id="fAmount" class="field-input" type="number" step="0.01" min="0" required></label>
+<label class="field"><span data-i18n="category">الفئة</span><select id="fCategory" class="field-input"></select></label>
+<label class="field"><span data-i18n="description">الوصف</span><input id="fDesc" class="field-input" type="text" maxlength="80"></label>
+<label class="field"><span data-i18n="date">التاريخ</span><input id="fDate" class="field-input" type="date" required></label>
+<label class="field"><span data-i18n="paymentMethod">طريقة الدفع</span><select id="fMethod" class="field-input"><option value="cash" data-i18n="cash">نقدي</option><option value="card" data-i18n="card">بطاقة</option><option value="transfer" data-i18n="transfer">تحويل</option></select></label>
+<div class="modal-actions"><button type="button" id="modalCancel" class="btn ghost" data-i18n="cancel">إلغاء</button><button type="submit" class="btn primary" data-i18n="save">حفظ</button></div>
+</form>
+</div>
+</div>
+
+<div id="confirmModal" class="modal hidden">
+<div class="modal-box">
+<p id="confirmText" class="confirm-text"></p>
+<div class="modal-actions"><button id="confirmNo" class="btn ghost" type="button" data-i18n="cancel">إلغاء</button><button id="confirmYes" class="btn danger" type="button" data-i18n="confirm">تأكيد</button></div>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ========= SAFE STORAGE =========
+var memStore={};
+var store={
+  get:function(k,f){try{var r=localStorage.getItem(k);return r===null?f:JSON.parse(r);}catch(e){return k in memStore?memStore[k]:f;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){memStore[k]=v;}},
+  remove:function(k){try{localStorage.removeItem(k);}catch(e){}delete memStore[k];}
+};
+
+// ========= CURRENCIES =========
+var CURRENCIES={USD:'$',EUR:'€',SYP:'ل.س',TRY:'₺',SAR:'ر.س',AED:'د.إ',GBP:'£',JOD:'د.أ',EGP:'ج.م',IQD:'د.ع',KWD:'د.ك',QAR:'ر.ق',BHD:'د.ب',OMR:'ر.ع',CAD:'C$',AUD:'A$',CHF:'CHF',CNY:'¥',JPY:'¥'};
+
+// ========= I18N =========
+var I18N={
+ar:{dashboard:'الرئيسية',records:'السجلات',analytics:'التحليلات',settings:'الإعدادات',currentBalance:'الرصيد الحالي',openingBalance:'الرصيد الافتتاحي',income:'الدخل',expenses:'المصروفات',today:'اليوم',week:'الأسبوع',month:'الشهر',monthlyBudget:'الميزانية الشهرية',setBudget:'تحديد الميزانية',aiInputTitle:'الإدخال الذكي',aiPlaceholder:'مثال: صرفت 50 مواصلات و25 أكل',add:'إضافة',save:'حفظ',cancel:'إلغاء',confirm:'تأكيد',recent:'أحدث العمليات',search:'بحث بالوصف أو الفئة أو المبلغ...',filterAll:'الكل',filterExpense:'مصروفات',filterIncome:'إيرادات',categoriesBreakdown:'الفئات',expenseDistribution:'توزيع المصروفات حسب الفئة',incomeVsExpense:'الدخل مقابل المصروفات',smartInsights:'الرؤى المالية الذكية',language:'اللغة',currency:'العملة',theme:'المظهر',budgetAmount:'قيمة الميزانية الشهرية',openingBalanceAmount:'الرصيد الافتتاحي',dataManagement:'إدارة البيانات',exportCSV:'تصدير CSV',resetData:'إعادة تعيين البيانات',addTransaction:'إضافة عملية',editTransaction:'تعديل العملية',type:'النوع',amount:'المبلغ',category:'الفئة',description:'الوصف',date:'التاريخ',paymentMethod:'طريقة الدفع',cash:'نقدي',card:'بطاقة',transfer:'تحويل',noData:'لا توجد بيانات',spent:'تم صرف',remaining:'متبقي',budgetExceeded:'⚠️ تم تجاوز الميزانية!',budgetWarning:'⚠️ اقتربت من الميزانية',deleteConfirm:'هل تريد حذف هذه العملية؟',resetConfirm:'هل تريد حذف جميع البيانات؟ لا يمكن التراجع.',edit:'تعديل',delete:'حذف',noResults:'لا توجد نتائج',highestCategory:'أعلى فئة إنفاقاً',savings:'معدل الادخار',surplus:'فائض',deficit:'عجز',noInsights:'أضف بعض العمليات لعرض الرؤى',saved:'تم الحفظ ✓',deleted:'تم الحذف ✓',added:'تمت الإضافة ✓',updated:'تم التعديل ✓',aiNoMatch:'لم يتم التعرف على أي عملية',aiFound:'تم التعرف على {n} عملية',totalSpent:'إجمالي المصروف',percentOfTotal:'من الإجمالي'},
+en:{dashboard:'Dashboard',records:'Records',analytics:'Analytics',settings:'Settings',currentBalance:'Current Balance',openingBalance:'Opening Balance',income:'Income',expenses:'Expenses',today:'Today',week:'Week',month:'Month',monthlyBudget:'Monthly Budget',setBudget:'Set Budget',aiInputTitle:'Smart AI Input',aiPlaceholder:'e.g., 50 taxi, 25 food, 500 salary',add:'Add',save:'Save',cancel:'Cancel',confirm:'Confirm',recent:'Recent Transactions',search:'Search by description, category, amount...',filterAll:'All',filterExpense:'Expenses',filterIncome:'Income',categoriesBreakdown:'Categories',expenseDistribution:'Expense Distribution by Category',incomeVsExpense:'Income vs Expenses',smartInsights:'Smart Financial Insights',language:'Language',currency:'Currency',theme:'Theme',budgetAmount:'Monthly Budget Amount',openingBalanceAmount:'Opening Balance',dataManagement:'Data Management',exportCSV:'Export CSV',resetData:'Reset Data',addTransaction:'Add Transaction',editTransaction:'Edit Transaction',type:'Type',amount:'Amount',category:'Category',description:'Description',date:'Date',paymentMethod:'Payment Method',cash:'Cash',card:'Card',transfer:'Transfer',noData:'No data',spent:'Spent',remaining:'Remaining',budgetExceeded:'⚠️ Budget exceeded!',budgetWarning:'⚠️ Approaching budget',deleteConfirm:'Delete this transaction?',resetConfirm:'Delete all data? Cannot be undone.',edit:'Edit',delete:'Delete',noResults:'No results',highestCategory:'Highest Spending Category',savings:'Savings Rate',surplus:'Surplus',deficit:'Deficit',noInsights:'Add transactions to see insights',saved:'Saved ✓',deleted:'Deleted ✓',added:'Added ✓',updated:'Updated ✓',aiNoMatch:'No transactions recognized',aiFound:'Recognized {n} transaction(s)',totalSpent:'Total Spent',percentOfTotal:'of total'}
+};
+
+// ========= CATEGORIES =========
+var CATEGORIES={
+food:{ar:'طعام',en:'Food',icon:'🍔',type:'expense'},
+transport:{ar:'مواصلات',en:'Transport',icon:'🚗',type:'expense'},
+shopping:{ar:'تسوق',en:'Shopping',icon:'🛍️',type:'expense'},
+bills:{ar:'فواتير',en:'Bills',icon:'💡',type:'expense'},
+health:{ar:'صحة',en:'Health',icon:'💊',type:'expense'},
+entertainment:{ar:'ترفيه',en:'Entertainment',icon:'🎬',type:'expense'},
+education:{ar:'تعليم',en:'Education',icon:'📚',type:'expense'},
+rent:{ar:'إيجار',en:'Rent',icon:'🏠',type:'expense'},
+salary:{ar:'راتب',en:'Salary',icon:'💰',type:'income'},
+freelance:{ar:'عمل حر',en:'Freelance',icon:'💼',type:'income'},
+gift:{ar:'هدية',en:'Gift',icon:'🎁',type:'income'},
+other:{ar:'أخرى',en:'Other',icon:'📦',type:'expense'}
+};
+
+// ========= KEYWORDS =========
+var KEYWORDS={
+food:['اكل','طعام','مطعم','غداء','عشاء','فطور','قهوة','كافيه','ساندويش','برجر','بيتزا','حلويات','فواكه','خضار','لحم','دجاج','سمك','عصير','مشروب','سوبرماركت','بقالة','food','meal','restaurant','lunch','dinner','breakfast','coffee','cafe','pizza','burger','sandwich','drink','juice','eat','groceries','supermarket'],
+transport:['مواصلات','تاكسي','بنزين','وقود','باص','سيارة','تكسي','مترو','قطار','طيران','تذكرة','اوبر','transport','taxi','gas','fuel','bus','car','metro','train','flight','ride','petrol','parking','uber'],
+shopping:['تسوق','شراء','ملابس','حذاء','حقيبة','ساعة','جوال','shopping','clothes','shoes','bag','watch','phone','buy','purchase','mall','amazon'],
+bills:['فاتورة','فواتير','كهرباء','ماء','انترنت','إنترنت','هاتف','جوال','غاز','bills','bill','electricity','water','internet','phone','mobile','utility'],
+health:['صحة','دواء','طبيب','مستشفى','صيدلية','عيادة','تحليل','health','medicine','doctor','hospital','pharmacy','clinic'],
+entertainment:['ترفيه','سينما','لعبة','نتفليكس','حفلة','entertainment','cinema','movie','game','netflix','party','concert'],
+education:['تعليم','كتب','دراسة','مدرسة','جامعة','دورة','كتاب','education','books','school','university','course','book','study','tuition'],
+rent:['ايجار','إيجار','سكن','rent','housing','apartment'],
+salary:['راتب','معاش','salary','wage','paycheck','payroll'],
+freelance:['عمل','فريلانس','مشروع','عمل حر','freelance','work','project','gig','client'],
+gift:['هدية','منحة','مكافأة','gift','bonus','present','reward'],
+other:['اخرى','أخرى','متفرقات','other','misc']
+};
+
+// normalize Arabic
+function normalizeAr(s){
+  return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+}
+var NORM_KEYWORDS={};
+Object.keys(KEYWORDS).forEach(function(k){NORM_KEYWORDS[k]=KEYWORDS[k].map(normalizeAr);});
+
+// ========= STATE =========
+var DEFAULT_SETTINGS={lang:'ar',currency:'USD',theme:'light',openingBalance:0,budget:0};
+var state={transactions:store.get('ss_tx',[]),settings:Object.assign({},DEFAULT_SETTINGS,store.get('ss_settings',{}))};
+var currentFilter='all',currentSearch='',editingId=null,confirmCallback=null;
+
+// ========= HELPERS =========
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function t(k){return (I18N[state.settings.lang]||I18N.ar)[k]||k;}
+function catName(k){var c=CATEGORIES[k]||CATEGORIES.other;return state.settings.lang==='ar'?c.ar:c.en;}
+function currencySymbol(){return CURRENCIES[state.settings.currency]||state.settings.currency;}
+function formatNum(n){var v=Number(n)||0;return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function formatMoney(n){return formatNum(n)+' '+currencySymbol();}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function saveState(){store.set('ss_tx',state.transactions);store.set('ss_settings',state.settings);}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(msg){var el=$('#toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('show');},2200);}
+
+// ========= TOTALS =========
+function totals(){
+  var income=0,expense=0,today=todayStr();
+  var now=new Date(),weekAgo=new Date(now.getTime()-7*86400000);
+  var weekAgoStr=weekAgo.getFullYear()+'-'+String(weekAgo.getMonth()+1).padStart(2,'0')+'-'+String(weekAgo.getDate()).padStart(2,'0');
+  var monthPrefix=today.slice(0,7),todayExp=0,weekExp=0,monthExp=0;
+  for(var i=0;i<state.transactions.length;i++){
+    var tx=state.transactions[i],amt=Number(tx.amount)||0;
+    if(tx.type==='income'){income+=amt;}
+    else{
+      expense+=amt;
+      if(tx.date===today)todayExp+=amt;
+      if(tx.date>=weekAgoStr&&tx.date<=today)weekExp+=amt;
+      if(tx.date&&tx.date.slice(0,7)===monthPrefix)monthExp+=amt;
+    }
+  }
+  var opening=Number(state.settings.openingBalance)||0;
+  return{income:income,expense:expense,balance:opening+income-expense,opening:opening,today:todayExp,week:weekExp,month:monthExp};
+}
+
+// ========= AI PARSER =========
+function convertNumerals(s){
+  var map={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','٫':'.'};
+  return String(s).replace(/[٠-٩٫]/g,function(ch){return map[ch]||ch;});
+}
+function detectCategory(text){
+  var d=' '+normalizeAr(text.toLowerCase())+' ';
+  var order=['salary','freelance','gift','food','transport','bills','health','shopping','entertainment','education','rent'];
+  for(var i=0;i<order.length;i++){
+    var key=order[i],kws=NORM_KEYWORDS[key];
+    for(var j=0;j<kws.length;j++){
+      if(d.indexOf(kws[j])!==-1)return{key:key,cat:CATEGORIES[key]};
+    }
+  }
+  return{key:'other',cat:CATEGORIES.other};
+}
+function parseAI(rawText){
+  if(!rawText||!rawText.trim())return[];
+  var text=convertNumerals(rawText);
+  var results=[];
+  var numRe=/\d+(?:\.\d+)?/g;
+  var matches=[];
+  var m;
+  while((m=numRe.exec(text))!==null)matches.push({val:m[0],index:m.index});
+  for(var i=0;i<matches.length;i++){
+    var amount=parseFloat(matches[i].val);
+    if(!amount||amount<=0)continue;
+    var numStart=matches[i].index,numEnd=numStart+matches[i].val.length;
+    var prevEnd=i>0?matches[i-1].index+matches[i-1].val.length:0;
+    var nextStart=i<matches.length-1?matches[i+1].index:text.length;
+    var beforeText=text.slice(prevEnd,numStart);
+    var afterText=text.slice(numEnd,nextStart).replace(/[,،\n]+/g,' ').trim();
+    var type=null;
+    if(/(قبضت|استلمت|وارد|received|earned|got paid)/i.test(beforeText))type='income';
+    else if(/(صرفت|دفعت|اشتريت|spent|paid|bought|purchased)/i.test(beforeText))type='expense';
+    var catResult=detectCategory(afterText);
+    if(catResult.key==='other'&&beforeText.trim()){
+      var bc=detectCategory(beforeText);
+      if(bc.key!=='other')catResult=bc;
+    }
+    if(catResult.key!=='other')type=catResult.cat.type;
+    if(!type){
+      if(/(قبضت|استلمت|وارد|received|earned)/i.test(afterText))type='income';
+      else if(/(صرفت|دفعت|اشتريت|spent|paid|bought)/i.test(afterText))type='expense';
+      else type='expense';
+    }
+    var desc=afterText.slice(0,50)||catName(catResult.key);
+    results.push({amount:amount,category:catResult.key,type:type,description:desc});
+  }
+  return results;
+}
+
+// ========= RENDER =========
+function renderHeader(){
+  var cur=$('#currencySelect'),cur2=$('#currencySelect2');
+  var opts='';Object.keys(CURRENCIES).forEach(function(code){opts+='<option value="'+code+'">'+code+' ('+CURRENCIES[code]+')</option>';});
+  if(cur){cur.innerHTML=opts;cur.value=state.settings.currency;}
+  if(cur2){cur2.innerHTML=opts;cur2.value=state.settings.currency;}
+  var bc=$('#balanceCur');if(bc)bc.textContent=state.settings.currency+' '+currencySymbol();
+}
+function renderBalance(){
+  var t2=totals();
+  $('#balanceValue').textContent=formatMoney(t2.balance);
+  $('#openingValue').textContent=formatMoney(t2.opening);
+  $('#statIncome').textContent=formatMoney(t2.income);
+  $('#statExpense').textContent=formatMoney(t2.expense);
+  $('#statToday').textContent=formatMoney(t2.today);
+  $('#statWeek').textContent=formatMoney(t2.week);
+  $('#statMonth').textContent=formatMoney(t2.month);
+  var bel=$('#balanceValue');bel.classList.toggle('neg',t2.balance<0);
+}
+function renderBudget(){
+  var tot=totals(),budget=Number(state.settings.budget)||0,body=$('#budgetBody');
+  if(!body)return;
+  if(budget<=0){body.innerHTML='<p class="muted">'+t('noData')+' — '+t('setBudget')+'</p>';return;}
+  var spent=tot.month,pct=Math.min(100,(spent/budget)*100),remaining=Math.max(0,budget-spent);
+  var color='var(--success)',statusKey='';
+  if(pct>=100){color='var(--danger)';statusKey='budgetExceeded';}
+  else if(pct>=80){color='var(--warning)';statusKey='budgetWarning';}
+  body.innerHTML='<div class="budget-row"><span>'+t('spent')+': <b>'+formatMoney(spent)+'</b></span><span>'+t('remaining')+': <b>'+formatMoney(remaining)+'</b></span></div><div class="progress"><div class="progress-bar" style="width:'+pct+'%;background:'+color+'"></div></div><div class="budget-foot"><span>'+formatMoney(spent)+' / '+formatMoney(budget)+'</span><span style="color:'+color+';font-weight:600">'+Math.round(pct)+'%</span></div>'+(statusKey?'<div class="budget-alert" style="color:'+color+'">'+t(statusKey)+'</div>':'');
+}
+function makeTxRow(tx,opts){
+  opts=opts||{};
+  var c=CATEGORIES[tx.category]||CATEGORIES.other;
+  var sign=tx.type==='income'?'+':'−';
+  var cls=tx.type==='income'?'pos':'neg';
+  var desc=tx.description||catName(tx.category);
+  var mIcon=tx.method==='card'?'💳':tx.method==='transfer'?'🏦':'💵';
+  return '<div class="tx" data-id="'+tx.id+'"><div class="tx-icon">'+c.icon+'</div><div class="tx-main"><div class="tx-desc">'+escapeHtml(desc)+'</div><div class="tx-meta">'+escapeHtml(catName(tx.category))+' · '+escapeHtml(tx.date)+' · '+mIcon+'</div></div><div class="tx-right"><div class="tx-amount '+cls+'">'+sign+formatMoney(tx.amount)+'</div>'+(opts.showActions?'<div class="tx-actions"><button type="button" class="mini-btn" data-edit="'+tx.id+'">✏️</button><button type="button" class="mini-btn" data-del="'+tx.id+'">🗑️</button></div>':'')+'</div></div>';
+}
+function renderRecent(){
+  var list=$('#recentList');if(!list)return;
+  var tx=state.transactions.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0);}).slice(0,5);
+  if(tx.length===0){list.innerHTML='<div class="empty">'+t('noData')+'</div>';return;}
+  list.innerHTML=tx.map(function(x){return makeTxRow(x,{showActions:false});}).join('');
+}
+function renderRecords(){
+  var list=$('#recordsList');if(!list)return;
+  var tx=state.transactions.slice();
+  if(currentFilter!=='all')tx=tx.filter(function(x){return x.type===currentFilter;});
+  if(currentSearch.trim()){
+    var q=currentSearch.trim().toLowerCase();
+    tx=tx.filter(function(x){
+      var hay=[x.description,catName(x.category),CATEGORIES[x.category]?CATEGORIES[x.category].ar:'',CATEGORIES[x.category]?CATEGORIES[x.category].en:'',String(x.amount),x.date,x.type,x.method].join(' ').toLowerCase();
+      return hay.indexOf(q)!==-1;
+    });
+  }
+  tx.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0);});
+  if(tx.length===0)list.innerHTML='<div class="empty">'+t('noResults')+'</div>';
+  else list.innerHTML=tx.map(function(x){return makeTxRow(x,{showActions:true});}).join('');
+  renderAccordion();
+}
+function renderAccordion(){
+  var acc=$('#accordion');if(!acc)return;
+  var groups={},totalExp=0;
+  state.transactions.forEach(function(tx){
+    if(tx.type!=='expense')return;
+    totalExp+=Number(tx.amount)||0;
+    if(!groups[tx.category])groups[tx.category]={items:[],total:0};
+    groups[tx.category].items.push(tx);groups[tx.category].total+=Number(tx.amount)||0;
+  });
+  var entries=Object.keys(groups).map(function(k){return[k,groups[k]];}).sort(function(a,b){return b[1].total-a[1].total;});
+  if(entries.length===0){acc.innerHTML='<div class="empty">'+t('noData')+'</div>';return;}
+  acc.innerHTML=entries.map(function(e){
+    var key=e[0],g=e[1],c=CATEGORIES[key]||CATEGORIES.other;
+    var pct=totalExp>0?(g.total/totalExp*100):0;
+    var items=g.items.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+    return '<details class="acc-item"><summary class="acc-head"><span class="acc-icon">'+c.icon+'</span><span class="acc-name">'+escapeHtml(catName(key))+'</span><span class="acc-total">'+formatMoney(g.total)+'</span><span class="acc-pct">'+Math.round(pct)+'%</span></summary><div class="acc-body">'+items.map(function(it){return '<div class="acc-row"><span>'+escapeHtml(it.description||catName(key))+'</span><span class="muted">'+escapeHtml(it.date)+'</span><span>'+formatMoney(it.amount)+'</span></div>';}).join('')+'</div></details>';
+  }).join('');
+}
+function catColor(key){
+  var colors={food:'#f97316',transport:'#3b82f6',shopping:'#ec4899',bills:'#eab308',health:'#ef4444',entertainment:'#8b5cf6',education:'#06b6d4',rent:'#14b8a6',salary:'#10b981',freelance:'#22c55e',gift:'#a855f7',other:'#6b7280'};
+  return colors[key]||'#6b7280';
+}
+function renderCatBars(){
+  var el=$('#catBars');if(!el)return;
+  var groups={},totalExp=0;
+  state.transactions.forEach(function(tx){if(tx.type!=='expense')return;var a=Number(tx.amount)||0;groups[tx.category]=(groups[tx.category]||0)+a;totalExp+=a;});
+  var entries=Object.keys(groups).map(function(k){return[k,groups[k]];}).sort(function(a,b){return b[1]-a[1];});
+  if(entries.length===0){el.innerHTML='<div class="empty">'+t('noData')+'</div>';return;}
+  el.innerHTML=entries.map(function(e){
+    var key=e[0],val=e[1],c=CATEGORIES[key]||CATEGORIES.other;
+    var pct=totalExp>0?(val/totalExp*100):0;
+    return '<div class="bar-row"><div class="bar-label"><span>'+c.icon+' '+escapeHtml(catName(key))+'</span><span>'+formatMoney(val)+'</span></div><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+catColor(key)+'"></div></div><div class="bar-pct">'+Math.round(pct)+'%</div></div>';
+  }).join('');
+}
+function renderIVE(){
+  var el=$('#iveChart');if(!el)return;
+  var tot=totals();
+  if(tot.income===0&&tot.expense===0){el.innerHTML='<div class="empty">'+t('noData')+'</div>';return;}
+  var max=Math.max(tot.income,tot.expense,1);
+  el.innerHTML='<div class="ive-row"><span class="ive-label">'+t('income')+'</span><div class="ive-track"><div class="ive-fill pos" style="width:'+((tot.income/max)*100)+'%"></div></div><span class="ive-val">'+formatMoney(tot.income)+'</span></div><div class="ive-row"><span class="ive-label">'+t('expenses')+'</span><div class="ive-track"><div class="ive-fill neg" style="width:'+((tot.expense/max)*100)+'%"></div></div><span class="ive-val">'+formatMoney(tot.expense)+'</span></div>';
+}
+function renderInsights(){
+  var el=$('#insights');if(!el)return;
+  if(state.transactions.length===0){el.innerHTML='<div class="empty">'+t('noInsights')+'</div>';return;}
+  var tot=totals(),items=[];
+  var groups={};
+  state.transactions.forEach(function(tx){if(tx.type!=='expense')return;groups[tx.category]=(groups[tx.category]||0)+(Number(tx.amount)||0);});
+  var h=Object.keys(groups).map(function(k){return[k,groups[k]];}).sort(function(a,b){return b[1]-a[1];})[0];
+  if(h){var c=CATEGORIES[h[0]]||CATEGORIES.other;items.push({ico:'📊',text:t('highestCategory')+': <b>'+c.icon+' '+catName(h[0])+'</b> — '+formatMoney(h[1])});}
+  if(tot.income>0){
+    var rate=((tot.income-tot.expense)/tot.income*100),st=rate>=0?'surplus':'deficit';
+    items.push({ico:rate>=0?'✅':'⚠️',text:t('savings')+': <b>'+Math.abs(rate).toFixed(1)+'%</b> ('+t(st)+')'});
+  }
+  var budget=Number(state.settings.budget)||0;
+  if(budget>0){
+    var pct=(tot.month/budget*100);
+    items.push({ico:pct>=100?'🚨':pct>=80?'⚠️':'💰',text:t('month')+': <b>'+formatMoney(tot.month)+'</b> / '+formatMoney(budget)+' ('+Math.round(pct)+'%)'});
+  }
+  el.innerHTML=items.map(function(it){return '<div class="insight"><span class="insight-ico">'+it.ico+'</span><span>'+it.text+'</span></div>';}).join('');
+}
+function renderAll(){renderHeader();renderBalance();renderBudget();renderRecent();renderRecords();renderCatBars();renderIVE();renderInsights();}
+
+// ========= VIEWS =========
+function showView(name){
+  $$('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+name);});
+  $$('.nav-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===name);});
+  window.scrollTo(0,0);
+}
+
+// ========= LANGUAGE =========
+function applyLang(){
+  var lang=state.settings.lang;
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  $$('[data-i18n]').forEach(function(el){var k=el.dataset.i18n;if(I18N[lang][k])el.textContent=I18N[lang][k];});
+  $$('[data-i18n-ph]').forEach(function(el){var k=el.dataset.i18nPh;if(I18N[lang][k])el.placeholder=I18N[lang][k];});
+  var sel=$('#fCategory');
+  if(sel){
+    var val=sel.value;
+    sel.innerHTML=Object.keys(CATEGORIES).map(function(k){return '<option value="'+k+'">'+CATEGORIES[k].icon+' '+(lang==='ar'?CATEGORIES[k].ar:CATEGORIES[k].en)+'</option>';}).join('');
+    if(val)sel.value=val;
+  }
+  $('#langSelect').value=lang;
+  renderAll();
+}
+function applyTheme(){
+  var theme=state.settings.theme;
+  document.documentElement.setAttribute('data-theme',theme);
+  var icon=theme==='dark'?'☀️':'🌙';
+  var b1=$('#themeBtn'),b2=$('#themeToggleBtn');
+  if(b1)b1.textContent=icon;
+  if(b2)b2.textContent=theme==='dark'?'☀️ '+(state.settings.lang==='ar'?'فاتح':'Light'):'🌙 '+(state.settings.lang==='ar'?'داكن':'Dark');
+}
+function setCurrency(code){
+  if(!CURRENCIES[code])return;
+  state.settings.currency=code;saveState();renderAll();toast(t('saved'));
+}
+
+// ========= MODAL =========
+function openModal(tx){
+  editingId=tx?tx.id:null;
+  $('#modalTitle').textContent=tx?t('editTransaction'):t('addTransaction');
+  if(tx){
+    $('#fType').value=tx.type;$('#fAmount').value=tx.amount;$('#fCategory').value=tx.category;
+    $('#fDesc').value=tx.description||'';$('#fDate').value=tx.date;$('#fMethod').value=tx.method||'cash';
+  }else{
+    $('#fType').value='expense';$('#fAmount').value='';$('#fCategory').value='food';
+    $('#fDesc').value='';$('#fDate').value=todayStr();$('#fMethod').value='cash';
+  }
+  $('#modal').classList.remove('hidden');
+  setTimeout(function(){$('#fAmount').focus();},50);
+}
+function closeModal(){$('#modal').classList.add('hidden');editingId=null;}
+
+// ========= CONFIRM =========
+function askConfirm(msg,cb){$('#confirmText').textContent=msg;confirmCallback=cb;$('#confirmModal').classList.remove('hidden');}
+function closeConfirm(){$('#confirmModal').classList.add('hidden');confirmCallback=null;}
+
+// ========= CRUD =========
+function addTransaction(data){
+  var tx={id:uid(),type:data.type,amount:Number(data.amount),category:data.category,description:data.description||'',date:data.date||todayStr(),method:data.method||'cash',createdAt:Date.now()};
+  state.transactions.push(tx);saveState();return tx;
+}
+function updateTransaction(id,data){
+  var tx=state.transactions.find(function(x){return x.id===id;});
+  if(!tx)return;
+  tx.type=data.type;tx.amount=Number(data.amount);tx.category=data.category;
+  tx.description=data.description||'';tx.date=data.date;tx.method=data.method;saveState();
+}
+function deleteTransaction(id){state.transactions=state.transactions.filter(function(x){return x.id!==id;});saveState();}
+
+// ========= CSV EXPORT =========
+function exportCSV(){
+  if(state.transactions.length===0){toast(t('noData'));return;}
+  var headers=['ID','Type','Amount','Currency','Category','Description','Date','Method'];
+  var rows=[headers];
+  state.transactions.forEach(function(tx){
+    rows.push([tx.id,tx.type,tx.amount,state.settings.currency,catName(tx.category),tx.description||'',tx.date,tx.method]);
+  });
+  var csv=rows.map(function(r){return r.map(function(v){var s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(',');}).join('\r\n');
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='smartspend_'+todayStr()+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  toast(t('saved'));
+}
+
+// ========= EVENT BINDING =========
+function bindEvents(){
+  $$('.nav-btn').forEach(function(btn){btn.addEventListener('click',function(){showView(btn.dataset.view);});});
+  $('#fab').addEventListener('click',function(){openModal(null);});
+  $('#themeBtn').addEventListener('click',function(){state.settings.theme=state.settings.theme==='dark'?'light':'dark';saveState();applyTheme();});
+  $('#themeToggleBtn').addEventListener('click',function(){state.settings.theme=state.settings.theme==='dark'?'light':'dark';saveState();applyTheme();applyLang();});
+  $('#currencySelect').addEventListener('change',function(e){setCurrency(e.target.value);});
+  $('#currencySelect2').addEventListener('change',function(e){setCurrency(e.target.value);});
+  $('#langSelect').addEventListener('change',function(e){state.settings.lang=e.target.value;saveState();applyLang();applyTheme();toast(t('saved'));});
+  $('#modalClose').addEventListener('click',closeModal);
+  $('#modalCancel').addEventListener('click',closeModal);
+  $('#modal').addEventListener('click',function(e){if(e.target.id==='modal')closeModal();});
+  $('#confirmNo').addEventListener('click',closeConfirm);
+  $('#confirmYes').addEventListener('click',function(){var cb=confirmCallback;closeConfirm();if(cb)cb();});
+  $('#confirmModal').addEventListener('click',function(e){if(e.target.id==='confirmModal')closeConfirm();});
+
+  $('#txForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var data={
+      type:$('#fType').value,
+      amount:parseFloat($('#fAmount').value),
+      category:$('#fCategory').value,
+      description:$('#fDesc').value.trim(),
+      date:$('#fDate').value,
+      method:$('#fMethod').value
+    };
+    if(!data.amount||data.amount<=0){toast(t('amount')+'?');return;}
+    if(!data.date)data.date=todayStr();
+    if(editingId){updateTransaction(editingId,data);toast(t('updated'));}
+    else{addTransaction(data);toast(t('added'));}
+    closeModal();renderAll();
+  });
+
+  document.addEventListener('click',function(e){
+    var eb=e.target.closest('[data-edit]');
+    if(eb){
+      var id=eb.getAttribute('data-edit');
+      var tx=state.transactions.find(function(x){return x.id===id;});
+      if(tx)openModal(tx);
+      return;
+    }
+    var db=e.target.closest('[data-del]');
+    if(db){
+      var id2=db.getAttribute('data-del');
+      askConfirm(t('deleteConfirm'),function(){deleteTransaction(id2);renderAll();toast(t('deleted'));});
+    }
+  });
+
+  $('#searchInput').addEventListener('input',function(e){currentSearch=e.target.value;renderRecords();});
+  $$('#filterChips .chip').forEach(function(chip){
+    chip.addEventListener('click',function(){
+      $$('#filterChips .chip').forEach(function(c){c.classList.remove('active');});
+      chip.classList.add('active');
+      currentFilter=chip.dataset.filter;
+      renderRecords();
+    });
+  });
+
+  var aiInput=$('#aiInput'),aiPreview=$('#aiPreview'),aiAddBtn=$('#aiAddBtn');
+  function updatePreview(){
+    var parsed=parseAI(aiInput.value);
+    if(!parsed.length){aiPreview.innerHTML=aiInput.value.trim()?'<span class="muted">'+t('aiNoMatch')+'</span>':'';return;}
+    aiPreview.innerHTML=parsed.map(function(p){
+      var c=CATEGORIES[p.category]||CATEGORIES.other;
+      return '<span class="ai-chip '+p.type+'">'+c.icon+' '+formatMoney(p.amount)+' — '+escapeHtml(catName(p.category))+'</span>';
+    }).join('');
+  }
+  aiInput.addEventListener('input',updatePreview);
+  aiInput.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiAddBtn.click();}});
+  aiAddBtn.addEventListener('click',function(){
+    var parsed=parseAI(aiInput.value);
+    if(!parsed.length){toast(t('aiNoMatch'));return;}
+    var today=todayStr();
+    parsed.forEach(function(p){addTransaction({type:p.type,amount:p.amount,category:p.category,description:p.description,date:today,method:'cash'});});
+    aiInput.value='';aiPreview.innerHTML='';renderAll();
+    toast(t('aiFound').replace('{n}',parsed.length));
+  });
+
+  $('#saveBudgetBtn').addEventListener('click',function(){
+    var v=parseFloat($('#budgetInput').value);
+    state.settings.budget=isNaN(v)||v<0?0:v;saveState();renderAll();toast(t('saved'));
+  });
+  $('#editBudgetBtn').addEventListener('click',function(){
+    showView('settings');
+    $('#budgetInput').value=state.settings.budget||'';
+    setTimeout(function(){$('#budgetInput').focus();},200);
+  });
+  $('#saveOpeningBtn').addEventListener('click',function(){
+    var v=parseFloat($('#openingInput').value);
+    state.settings.openingBalance=isNaN(v)?0:v;saveState();renderAll();toast(t('saved'));
+  });
+  $('#exportBtn').addEventListener('click',exportCSV);
+  $('#resetBtn').addEventListener('click',function(){
+    askConfirm(t('resetConfirm'),function(){
+      state.transactions=[];state.settings.openingBalance=0;state.settings.budget=0;
+      saveState();renderAll();toast(t('deleted'));
+    });
+  });
+}
+
+// ========= INIT =========
+function init(){
+  Object.keys(DEFAULT_SETTINGS).forEach(function(k){if(state.settings[k]===undefined)state.settings[k]=DEFAULT_SETTINGS[k];});
+  $('#budgetInput').value=state.settings.budget||'';
+  $('#openingInput').value=state.settings.openingBalance||'';
+  var sel=$('#fCategory');
+  sel.innerHTML=Object.keys(CATEGORIES).map(function(k){return '<option value="'+k+'">'+CATEGORIES[k].icon+' '+(state.settings.lang==='ar'?CATEGORIES[k].ar:CATEGORIES[k].en)+'</option>';}).join('');
+  bindEvents();
+  applyLang();
+  applyTheme();
+  renderAll();
+  showView('dashboard');
+}
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+
+})();
+</script>
+</body>
+</html>
